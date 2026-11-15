@@ -10,57 +10,62 @@
 ## Overview
 <div style="display:flex">
     <img src="https://media3.giphy.com/media/v1.    Y2lkPTc5MGI3NjExM2o2NjM1b3ZpYTNqeXU3dDB1ZzNwMjB6Z2EyenJjZWhhanJ0b2FyaiZlcD12MV9pbnRlcm5hbF9naWZfYnlfaWQmY3Q9Zw/Ph7nbx5SKE6bwnc3fj/giphy.gif" alt="DRose dunking on Dragic">
-    <p style="margin-left:10px; font-size:16px">Every year during the NBA season, MVP standings are a hot topic, especially since journalists and broadcasters vote on the award and can publicly converse about it throughout the season. Just as professional basketball is a game of runs, so too is the MVP race. In mid-December when the season-ending award conversation starts to (prematurely?) heat up, players have really only played roughly two months' worth of games, making the progression of MVP predictions throughout the remainder of the season so compelling to follow. <br><br> This project leverages machine learning techniques to generate NBA MVP standings predictions trained on historical data sourced from Basketball Reference. Data for the current season is acquired weekly (early Monday AM) and fed into models trained on MVP results from the 1997-previous seasons. <br><br> Model predictions can be found here (coming soon), displaying the week-to-week fluctuations in the predicted standings.</p>
+    <p style="margin-left:10px; font-size:16px">Throughout each NBA season the MVP standings are a popular topic, especially since journalists and broadcasters vote on the award and can contribute to public discourse. Just as professional basketball is a game of runs, so too is the MVP race. In late November when the season-ending award conversation starts to heat up for the diehards, only roughly six weeks of games have been played, making the progression of MVP predictions throughout the remainder of the season so compelling to follow. <br><br> The following project leverages machine learning techniques to generate NBA MVP predictions trained on historical data sourced from Basketball Reference and the NBA official website. Specifically, the MVP voter share for each player is being predicted, thus this is a regression model. Data for the current season is acquired weekly (early Monday AM) and fed into models trained on MVP results from 1997 through the most recently completed season. <br><br> Model predictions can be found <a href="https://noahcread.com/nba-models/">here</a>, displaying the week-to-week fluctuations in the predicted standings.</p>
 </div>
 
 
 ## Project Structure
+A few python scripts are run at varying frequencies in-season to extract updated data. Other python files are involved in the model training process during the offseason. Data that is transformed and ready for inference aptly lives in the inference/ folder, and corresponding predictions once again aptly live in the predictions/ folder. Predictions.json contains the weekly information (with predictions) that is ultimately served to the web application. 
 ```bash
 nba-models/
 ├── code
-│   ├── bball_ref.py   <- contains function to grab data from bball reference pages, used in both 00 and 01 files
-│   ├── 00_past_szn.py
-│   ├── 01_current_szn.py
-│   ├── 02_data_transformation.py
-│   ├── 03_modeling.py
+│   ├── feature_selection.ipynb
+│   ├── fetch_historical.py
+│   ├── fetch_mvp.py
+│   ├── fetch_weekly.py
+│   ├── helpers.py
+│   ├── predict.py
+│   ├── production_train.py
+│   ├── providers.py
+│   ├── test.py
+│   ├── train.py
+│   ├── transform.py
+│   └── tune.py
 ├── data
-│   ├── concat_df.csv
-│   ├── 1997
-│   │   ├── adv_team_stats.csv
-│   │   ├── mvp.csv
-│   │   ├── pie.csv
-│   │   ├── plyr_advanced.csv
-│   │   ├── plyr_per_game.csv
-│   │   └── df.csv
-│   ├── ...
-│   ├── 2025
-│   │   ├── adv_team_stats.csv
-│   │   ├── mvp.csv
-│   │   ├── pie.csv
-│   │   ├── plyr_advanced.csv
-│   │   ├── plyr_per_game.csv
-│   │   └── df.csv
-│   └── 2026
-│       ├── 2026-02-02
-│       │   ├── adv_team_stats.csv
-│       │   ├── pie.csv
-│       │   ├── plyr_advanced.csv
-│       │   ├── plyr_per_game.csv
-│       │   └── df.csv
-│       ├── ...
-│       ├── mvp_predictions.csv
-│       ├── adv_team_stats.csv
-│       ├── mvp.csv
-│       ├── pie.csv
-│       ├── plyr_advanced.csv
-│       ├── plyr_per_game.csv
-│       └── df.csv
-├── .github
-│   └── workflows
-│       ├── run_00_past_szn.yaml
-│       └── run_01_02_files.yaml
+│   ├── inference
+│   │   └── 2027
+│   │       └── 2026-11-09.parquet
+│   ├── predictions
+│   │   ├── df
+│   │   │   └── 2026-11-09.parquet
+│   │   └── predictions.json
+│   ├── predictions_df.csv
+│   ├── raw
+│   │   ├── 1997
+│   │   │   └── ...
+│   │   └── 2027
+│   │       └── weekly
+│   │           └── 2026-11-09
+│   │               ├── adv_team_stats.csv
+│   │               ├── pie.csv
+│   │               ├── plyr_advanced.csv
+│   │               └── plyr_per_game.csv
+│   └── train
+│       ├── 1997.parquet
+│       ├── ...
+│       └── 2026.parquet
+├── index.html
+├── model
+│   ├── best_params_2026.json
+│   ├── best_params_latest.json
+│   ├── xgb_prod_2026.pkl
+│   ├── xgb_prod_latest.pkl
+│   └── xgb_test_2026.pkl
+├── notes.txt
 ├── pyproject.toml
 ├── README.md
+├── seasons.json
+├── style.css
 └── uv.lock
 ```
 
@@ -75,4 +80,8 @@ Initial set of features are grabbed from either [Basketball Reference](https://w
 
 Prior to modeling, correlations between features were analyzed and decisions were made to ensure that highly correlated variables were not both included.
 <br>
-Typically for tree-based algorithms, the benefit to scaling the data lies in lower computational costs rather than ensuring features are on the same scale. In this case with data "grouped" by season, standardization using season-specific z-scores plays a bigger role. Z-score standardization essentially corrects for dynamic feature distributions, which for our purposes reduces the impact of the significant temporal shifts in offensive production that the NBA has seen over the last decade plus. This project initially was going to include data tracking all the way back to 1975, but decisions and adjustements were made to begin with the 1996-97 season. Even with the adjusted time period, we can still see significant increases in stats over the last 30 years.
+Typically for tree-based algorithms, the benefit to scaling the data lies in lower computational costs rather than ensuring features are on the same scale. This project is computationally non-intensive so there is no cost to worry about; however, in this case where the data is "grouped" by season, standardization using intra-season z-scores is a worthwhile transformation. Z-score standardization essentially corrects for dynamic feature distributions, which for our purposes reduces the impact of the significant temporal shifts in offensive production that the NBA has seen over the last decade plus. This project initially was going to include data from seasons dating all the way back to 1975, but due to data scarcity the 1996-97 season was chosen as the first season. Even with the adjusted training data start, there are significant increases in stats over the last 30 years so intra-season standardization is beneficial.
+
+
+## Modeling
+For now, just one model (xgboost) was utilized for the predictions, though down the road the goal is to try out a variety of models, compare the results and deploy the best.
