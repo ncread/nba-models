@@ -5,7 +5,7 @@ import pandas as pd
 from pathlib import Path
 sys.path.insert(0, Path(__file__).parent.resolve())
 
-from providers import get_bballref, get_nba
+from providers import get_bballref, get_nba_raw
 from helpers import make_directory, save_data, load_json, save_json
 from transform import transform_all
 
@@ -40,7 +40,7 @@ def fetch_weekly(season_year):
 
     data['adv_team_stats'] = get_bballref(season_year, None, 'team')
 
-    data['pie'] = get_nba(season_api_string)
+    data['pie'] = get_nba_raw(season_api_string)
 
     print('Dataframe extractions successful')
 
